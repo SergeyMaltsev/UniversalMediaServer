@@ -400,6 +400,10 @@ General web UI improvements not tied to plugins.
   Customize page). Stored in the same standard browser keys `mantine-navbar-width-sm/md/lg` - separately for the small,
   medium and large screen (the width of the current one changes); the Customize sliders show the same value.
 - On a narrow screen (less than `sm`, the panel slides out by a button) there is no edge. For right-to-left writing the edge is on the left.
+- Tablet layout (`utils/tablet-layout.ts`, from `sm` 48em to below `md` 62em): the left panel of the settings pages
+  shows only icons (60 px, `NavbarButton`, the label is a tooltip), without the draggable edge; the player navigation keeps
+  its width. The header and the bottom status line blur the content scrolled under them (`backdrop-filter`), so it is not
+  readable through their semi-transparent background.
 - Red icon button for restarting the server at the right edge of the header, after the user menu
   (`RestartServerButton`, tooltip "Restart server"): the same `Server.Restart` action and the same confirmation window as the button on the
   "Tools" page (restart of the media services, not of the application). Visible with the "restart server" right, not in player mode.

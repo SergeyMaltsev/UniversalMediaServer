@@ -44,6 +44,9 @@ import ModeButtons from './ModeButtons'
 // <custom:common> Draggable navbar edge
 import NavbarSplitter from './NavbarSplitter'
 // </custom:common>
+// <custom:common> Icon-only navbar of the settings pages on a tablet
+import { navbarIconsWidth, useTabletLayout } from '../../utils/tablet-layout'
+// </custom:common>
 import Player from '../Player/Player'
 // <custom:common> Red "Restart server" button in the header
 import RestartServerButton from './RestartServerButton'
@@ -93,6 +96,10 @@ export default function UmsAppShell({ i18n, session, player }: { i18n: I18nInter
   const [navbarWidth, setNavbarWidth] = isLarge
     ? [navbarWidthLarge, setNavbarWidthLarge]
     : isMedium ? [navbarWidthMedium, setNavbarWidthMedium] : [navbarWidthSmall, setNavbarWidthSmall]
+  // On a tablet the navbar of the settings pages shows only icons: fixed narrow width, no draggable edge
+  const navbarIcons = useTabletLayout() && !!session.navbarManage
+  // Content scrolled under the semi-transparent header / status bar is blurred, not readable through them
+  const blurBehind = { backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }
   // </custom:common>
   return (
     <div dir={dir} className="bodyBackgroundImageScreen">
@@ -101,7 +108,12 @@ export default function UmsAppShell({ i18n, session, player }: { i18n: I18nInter
         padding="md"
         navbar={session.hasNavbar
           ? {
-              width: { sm: navbarWidthSmall, md: navbarWidthMedium, lg: navbarWidthLarge },
+              // <custom-remove:common>
+              // width: { sm: navbarWidthSmall, md: navbarWidthMedium, lg: navbarWidthLarge },
+              // </custom-remove:common>
+              // <custom:common> Icon-only navbar of the settings pages on a tablet
+              width: { sm: navbarIcons ? navbarIconsWidth : navbarWidthSmall, md: navbarWidthMedium, lg: navbarWidthLarge },
+              // </custom:common>
               breakpoint: 'sm',
               collapsed: { mobile: !session.navbarOpened, desktop: false },
             }
@@ -117,13 +129,16 @@ export default function UmsAppShell({ i18n, session, player }: { i18n: I18nInter
       >
         <SessionNavbar i18n={i18n} session={session} />
         {/* <custom:common> Draggable navbar edge, the width is stored per viewport size */}
-        {session.hasNavbar && isSmall && (
+        {session.hasNavbar && isSmall && !navbarIcons && (
           <NavbarSplitter width={navbarWidth} rtl={dir === 'rtl'} onChange={setNavbarWidth} />
         )}
         {/* </custom:common> */}
         <AppShell.Header
           p="xs"
           bg="transparentBg"
+          // <custom:common> Content scrolled under the header is blurred
+          style={blurBehind}
+          // </custom:common>
         >
           <Group grow preventGrowOverflow={false} gap="xs">
             <Group justify="flex-start" gap="xs">
@@ -219,7 +234,12 @@ export default function UmsAppShell({ i18n, session, player }: { i18n: I18nInter
                     </Center>
                   )}
         </AppShell.Main>
-        <AppShell.Footer>
+        {/* <custom-remove:common> */}
+        {/* <AppShell.Footer> */}
+        {/* </custom-remove:common> */}
+        {/* <custom:common> Content scrolled under the status bar is blurred */}
+        <AppShell.Footer style={blurBehind}>
+          {/* </custom:common> */}
           <StatusLine session={session} />
         </AppShell.Footer>
       </AppShell>

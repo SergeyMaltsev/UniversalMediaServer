@@ -14,7 +14,9 @@
  * this program; if not, write to the Free Software Foundation, Inc., 51
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
-import { Button } from '@mantine/core'
+// <custom-remove:common>
+// import { Button } from '@mantine/core'
+// </custom-remove:common>
 // <custom-remove:folders-root>
 // import { IconDeviceDesktopCog, IconHome, IconInfoCircle, IconSettings, IconShare, IconTool, IconUser, IconUsers } from '@tabler/icons-react'
 // </custom-remove:folders-root>
@@ -34,6 +36,9 @@ import FolderManager from '../FolderManager/FolderManager'
 // </custom:folders-root>
 import Home from '../Home/Home'
 import Logs from '../Logs/Logs'
+// <custom:common> Icon-only navbar buttons with the label as a hint on a tablet
+import Button from './NavbarButton'
+// </custom:common>
 import ServerSettings from '../ServerSettings/ServerSettings'
 import SharedContent from '../SharedContent/SharedContent'
 
