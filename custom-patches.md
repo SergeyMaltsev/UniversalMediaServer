@@ -131,8 +131,12 @@ settings; changes require the right to change settings. Three panels:
   below them the checkboxes "Show played", "Show counts", "Show size". After actions the tree is refreshed.
 - Between the tree and the list there is a splitter (`PanelSplitter`): tree width 200..700 px; a second splitter - between
   the list and the button panel, panel width 120..400 px. Button labels wrap by words, longer than 4 lines
-  are cut with "..."; the full text is in a tooltip. On a narrow
-  screen (< 62em) the panels go one under another.
+  are cut with "..."; the full text is in a tooltip. On a tablet
+  (from `sm` 48em to below `md` 62em) the tree (140..500 px, own stored width) and the file list stay side by side;
+  the tree is as wide as its longest name and the list is at least 560 px wide, both scroll sideways (the column icons
+  of the tree scroll with it and stay at the top). The button panel is hidden: a burger button at the right of the folder
+  title above the list opens the same buttons in a popup menu (tooltip "Actions", `FolderActionsMenu`). On a narrower
+  screen (< 48em) the panels go one under another.
 - Remembered in the browser (`localStorage`): checkboxes, tree and button panel widths, the last opened folder. When the page opens
   this folder is selected and the branches leading to it are expanded; if it no longer exists - the nearest existing folder above.
 - Under the page title, across the full width above the panels - a filter by file name (all words, case-insensitive;

@@ -15,7 +15,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 // <custom:folders-root> Whole file: "Folder management" page - folder tree, files, actions
-import { Box, Button, Checkbox, CloseButton, Divider, getTreeExpandedState, Group, LoadingOverlay, Paper, ScrollArea, Stack, Text, TextInput, Tooltip, TreeNodeData, useTree } from '@mantine/core'
+import { Box, Burger, Button, Checkbox, CloseButton, Divider, getTreeExpandedState, Group, LoadingOverlay, Paper, Popover, ScrollArea, Stack, Text, TextInput, Tooltip, TreeNodeData, useTree } from '@mantine/core'
 import { useDebouncedValue, useLocalStorage, useMediaQuery } from '@mantine/hooks'
 import { IconChevronsDown, IconChevronsUp, IconFilter } from '@tabler/icons-react'
 import axios from 'axios'
@@ -50,6 +50,7 @@ import FolderFiles from './FolderFiles'
 import FolderStatusBar from './FolderStatusBar'
 import FolderTree, { FolderTreeHeader } from './FolderTree'
 import PanelSplitter from './PanelSplitter'
+import { useTabletLayout } from '../../utils/tablet-layout'
 
 // Below the title and the name filter
 const panelHeight = 'calc(100vh - 212px)'
@@ -57,6 +58,10 @@ const actionsMinWidth = 120
 const actionsMaxWidth = 400
 const treeMinWidth = 200
 const treeMaxWidth = 700
+// Tablet: narrower tree, the panels scroll sideways instead of cutting / wrapping the names
+const tabletTreeMinWidth = 140
+const tabletTreeMaxWidth = 500
+const tabletFilesMinWidth = 560
 
 export default function FolderManager({ i18n, session }: { i18n: I18nInterface, session: SessionInterface }) {
   const [tree, setTree] = useState<TreeNodeData[]>([])
@@ -86,6 +91,10 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
   const [actionsWidth, setActionsWidth] = useLocalStorage({ key: 'folder-manager-actions-width', defaultValue: 250 })
   // Side by side with the splitter from the "md" breakpoint on, stacked below it
   const wide = useMediaQuery('(min-width: 62em)')
+  // Tablet ("sm" to "md"): tree and files side by side, the actions in a burger menu over the files
+  const tablet = useTabletLayout()
+  const [tabletTreeWidth, setTabletTreeWidth] = useLocalStorage({ key: 'folder-manager-tree-width-tablet', defaultValue: 240 })
+  const [actionsMenuOpened, setActionsMenuOpened] = useState(false)
   const restored = useRef(false)
   const treeController = useTree()
   const canModify = session.havePermission(UmsPermission.settings_modify)
@@ -329,19 +338,45 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
     )
   }
 
+  const folderTree = (
+    <FolderTree
+      i18n={i18n}
+      tree={treeController}
+      data={tree}
+      selected={folder}
+      shown={shownColumns}
+      onSelect={selectFolder}
+    />
+  )
+
   const treePanel = (
-    <Paper withBorder p="xs" h="100%">
-      <FolderTreeHeader i18n={i18n} shown={shownColumns} />
-      <ScrollArea h={`calc(${panelHeight} - 175px)`}>
-        <FolderTree
-          i18n={i18n}
-          tree={treeController}
-          data={tree}
-          selected={folder}
-          shown={shownColumns}
-          onSelect={selectFolder}
-        />
-      </ScrollArea>
+    // Tablet: as high as the files panel, the tree takes what the buttons and checkboxes leave (they wrap in a narrow panel)
+    <Paper
+      withBorder
+      p="xs"
+      h={tablet ? `calc(${panelHeight} - 15px)` : '100%'}
+      style={tablet ? { display: 'flex', flexDirection: 'column' } : undefined}
+    >
+      {tablet
+        ? (
+            // As wide as the longest name (scrolls sideways); the column icons scroll with the counts
+            <ScrollArea style={{ flex: 1, minHeight: 0 }}>
+              <Box w="max-content" miw="100%">
+                <Box pos="sticky" top={0} bg="var(--mantine-color-body)" style={{ zIndex: 1 }}>
+                  <FolderTreeHeader i18n={i18n} shown={shownColumns} />
+                </Box>
+                {folderTree}
+              </Box>
+            </ScrollArea>
+          )
+        : (
+            <>
+              <FolderTreeHeader i18n={i18n} shown={shownColumns} />
+              <ScrollArea h={`calc(${panelHeight} - 175px)`}>
+                {folderTree}
+              </ScrollArea>
+            </>
+          )}
       <Group gap="xs" pt={6} px="xs">
         <Button size="compact-xs" variant="subtle" leftSection={<IconChevronsDown size={14} />} onClick={() => treeController.expandAllNodes()}>
           {i18n.get('FolderTreeExpandAll')}
@@ -367,20 +402,87 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
     </Paper>
   )
 
-  const filesPanel = (
-    <Paper withBorder p="xs" pos="relative">
-      <LoadingOverlay visible={busy} overlayProps={{ blur: 1 }} />
-      <Text size="sm" fw={500} truncate px="xs" pb="xs">{folder ? getFolderTitle(folder) : i18n.get('SelectFolder')}</Text>
-      <ScrollArea h={`calc(${panelHeight} - 66px)`}>
-        {folder && (
-          <FolderFiles
-            i18n={i18n}
-            files={shownFiles}
-            selected={shownSelected}
-            setSelected={setSelected}
-            emptyText={files.length > 0 ? i18n.get('NoFilesMatchFilter') : undefined}
+  const folderActions = (
+    <FolderActions
+      i18n={i18n}
+      canModify={canModify}
+      files={shownFiles}
+      selected={shownSelected}
+      busy={busy}
+      onMark={mark}
+      onDelete={remove}
+      folder={deletableNode ? folder : undefined}
+      folderCounts={deletableNode?.nodeProps as FolderCounts | undefined}
+      onDeleteFolder={removeFolder}
+      readStatus={readStatus}
+      onRead={readMediaInfo}
+      options={options}
+    />
+  )
+
+  const folderTitle = <Text size="sm" fw={500} truncate px="xs" pb="xs">{folder ? getFolderTitle(folder) : i18n.get('SelectFolder')}</Text>
+
+  /** Tablet: the actions in a menu opened by the burger at the right of the folder title */
+  const actionsMenu = (
+    <Popover
+      opened={actionsMenuOpened}
+      onChange={setActionsMenuOpened}
+      position="bottom-end"
+      width={260}
+      shadow="md"
+      withArrow
+      // A confirmation dialog of an action closes the menu (click outside): its state must stay
+      keepMounted
+    >
+      <Popover.Target>
+        <Tooltip label={i18n.get('FolderActionsMenu')} withArrow>
+          <Burger
+            size="sm"
+            opened={actionsMenuOpened}
+            aria-label={i18n.get('FolderActionsMenu')}
+            onClick={() => setActionsMenuOpened(opened => !opened)}
           />
-        )}
+        </Tooltip>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <ScrollArea.Autosize mah={`calc(${panelHeight} - 40px)`}>
+          {folderActions}
+        </ScrollArea.Autosize>
+      </Popover.Dropdown>
+    </Popover>
+  )
+
+  const folderFiles = folder && (
+    <FolderFiles
+      i18n={i18n}
+      files={shownFiles}
+      selected={shownSelected}
+      setSelected={setSelected}
+      emptyText={files.length > 0 ? i18n.get('NoFilesMatchFilter') : undefined}
+    />
+  )
+
+  const filesPanel = (
+    // Tablet: same height as the tree panel, the list takes what the title and the status bar leave
+    <Paper
+      withBorder
+      p="xs"
+      pos="relative"
+      h={tablet ? `calc(${panelHeight} - 15px)` : undefined}
+      style={tablet ? { display: 'flex', flexDirection: 'column' } : undefined}
+    >
+      <LoadingOverlay visible={busy} overlayProps={{ blur: 1 }} />
+      {tablet
+        ? (
+            <Group gap="xs" wrap="nowrap" justify="space-between" align="flex-start">
+              <Box miw={0}>{folderTitle}</Box>
+              {actionsMenu}
+            </Group>
+          )
+        : folderTitle}
+      <ScrollArea h={tablet ? undefined : `calc(${panelHeight} - 66px)`} style={tablet ? { flex: 1, minHeight: 0 } : undefined}>
+        {/* Tablet: the table keeps a readable width, the panel scrolls sideways */}
+        {tablet ? <Box miw={tabletFilesMinWidth}>{folderFiles}</Box> : folderFiles}
       </ScrollArea>
       {folder && <FolderStatusBar i18n={i18n} files={shownFiles} selected={shownSelected} />}
     </Paper>
@@ -388,21 +490,7 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
 
   const actionsPanel = (
     <Paper withBorder p="sm">
-      <FolderActions
-        i18n={i18n}
-        canModify={canModify}
-        files={shownFiles}
-        selected={shownSelected}
-        busy={busy}
-        onMark={mark}
-        onDelete={remove}
-        folder={deletableNode ? folder : undefined}
-        folderCounts={deletableNode?.nodeProps as FolderCounts | undefined}
-        onDeleteFolder={removeFolder}
-        readStatus={readStatus}
-        onRead={readMediaInfo}
-        options={options}
-      />
+      {folderActions}
     </Paper>
   )
 
@@ -427,13 +515,21 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
               <Box w={actionsWidth} style={{ flexShrink: 0 }}>{actionsPanel}</Box>
             </Group>
           )
-        : (
-            <Stack>
-              {treePanel}
-              {filesPanel}
-              {actionsPanel}
-            </Stack>
-          )}
+        : tablet
+          ? (
+              <Group gap={0} align="flex-start" wrap="nowrap">
+                <Box w={tabletTreeWidth} style={{ flexShrink: 0 }}>{treePanel}</Box>
+                <PanelSplitter width={tabletTreeWidth} min={tabletTreeMinWidth} max={tabletTreeMaxWidth} onChange={setTabletTreeWidth} />
+                <Box miw={0} style={{ flexGrow: 1 }}>{filesPanel}</Box>
+              </Group>
+            )
+          : (
+              <Stack>
+                {treePanel}
+                {filesPanel}
+                {actionsPanel}
+              </Stack>
+            )}
     </Box>
   )
 }
