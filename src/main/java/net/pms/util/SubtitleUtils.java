@@ -355,6 +355,8 @@ public class SubtitleUtils {
 			} catch (IOException ex) {
 				params.getSid().setSubCharacterSet(null);
 				LOGGER.warn("Exception during external file charset detection.", ex);
+				// Never continue with the original when its cache copy could not be created.
+				return null;
 			}
 		} else {
 			FileUtils.copyFile(tempSubs, convertedSubs);
@@ -456,9 +458,8 @@ public class SubtitleUtils {
 		}
 
 		try {
-			tempSubsFile = new File(
-				CONFIGURATION.getTempFolder(),
-				FilenameUtils.getBaseName(fileName) + "." + outputSubtitleType.getExtension()
+			tempSubsFile = File.createTempFile(
+				"ums-subtitles-", "." + outputSubtitleType.getExtension(), CONFIGURATION.getTempFolder()
 			);
 		} catch (IOException e1) {
 			LOGGER.debug("Subtitles conversion finished with error: " + e1);

@@ -24,7 +24,7 @@ Update this file and the short `README-Custom.md` with every change.
 Tests (JUnit 5, `src/test/java`, under the tags of their patch): `FullyPlayedLabelTest` (`playback-labels`),
 `MacAddressesTest`, `MediaTableFilesStatusClearPlaybackTest` (`common`), `FolderManagerApiServletTest` (`folders-root`),
 `PlaybackPositionTrackerTest` (`position-tracker`), `ControlFolderSettingsTest` (`reload-media`), `FolderResetActionTest`
-(`folder-reset`), `IncompleteFilesTest` (`incomplete-files`); `ruid-no-mmap` is checked by the standard `ResourceIdentifierTest`. Run: `mvn test -P testing-windows`
+(`folder-reset`), `IncompleteFilesTest` (`incomplete-files`). Run: `mvn test -P testing-windows`
 (with `setup\build-tools.ps1`). A new patch gets new tests.
 
 Summary:
@@ -42,7 +42,6 @@ Summary:
 | `settings-reload` | Changing a setting rebuilds the shared folders too, not only the root | `MediaStore`, `Renderer` |
 | `deep-browse` | A direct request for a folder by id (client bookmark) works right after a restart, without opening the root first | `MediaStore` |
 | `server-uuid` | "New server UUID" button in Custom Settings: new server UUID and restart (for a copy of UMS on another PC) | `MediaServer`, `ActionsApiServlet`, `CustomSettings.tsx` (section in the `custom-settings` tag), `messages*.properties` |
-| `ruid-no-mmap` | The RUID of a file is computed with a normal read, not a memory mapping: new files do not stay locked by UMS until garbage collection | `ResourceIdentifier` |
 | `incomplete-files` | Files still being downloaded (torrents) are not read by MediaInfo / FFmpeg: shown with an hourglass and without media data, checked again in the background, read once when complete | `IncompleteFiles` (new), `MediaScanner`, `MediaInfoStore`, `RealFile`, `DidlHelper`, `StoreResourceHelper`, `StoreItem`, `UmsConfiguration`, `CustomSettings.tsx` (section in the `custom-settings` tag), `FolderManagerApiServlet`, `FolderFiles.tsx`, `folder-service.tsx` (lines in the `folders-root` tag), `messages*.properties` |
 | `logo` | Own logo instead of the UMS logo: at the start of the web UI header, web UI icon and browser tab, server icon on TV (DLNA), desktop window and tray, `UMS.exe` and installer, `README.md` | `UmsAppShell.tsx`; images `react-client/public/*`, `images/icon-*`, `icon-square-*`, `logo.*`, `external-resources/icon.ico`; `README.md` |
 | `release` | GitHub releases of the fork: number `<upstream version>-custom.<N>` (for example `15.9.0-custom.1`), Windows x64 installer and portable zip; the number is shown in the web UI as the version | `project.properties`, `AboutApiServlet`; `build/release.ps1` (new), `build/build.ps1 -CustomVersion`, `release-custom.bat` in the root of the working folder |
@@ -588,29 +587,6 @@ zero blocks checkbox.
 |---|---|---|
 | `incomplete_files_check_seconds` | `60` | A file must stay unchanged this long before it is read; also the interval of the background check. `0` = off |
 | `incomplete_files_zero_check` | `true` | A file with an all-zero sampled block counts as not downloaded |
-
----
-
-## ruid-no-mmap
-
-### What it does
-
-Fix for an upstream bug. `ResourceIdentifier.getFileIdentifier()` (RUID - an XXH3 hash of the start and end of the file, computed at each parse)
-read the file through `FileChannel.map()`. A buffer mapped into memory keeps the file open until garbage collection,
-even after the channel is closed: a new or changed file in a shared folder stayed locked by the UMS process (for minutes). Windows does not
-allow moving it to the Recycle Bin in this time (error `0x7C` in `SHFileOperation`, "The specified
-path is invalid" in Explorer), renaming it or opening it exclusively; deletion to the Recycle Bin from the "Folder management" page and any programs
-touching a file that was just added suffered.
-
-The patch: the segments are read into an ordinary buffer (`readSegment`, `FileChannel.read`). The bytes are the same - the RUID does not change.
-
-### Settings in the UI
-
-None.
-
-### Settings in conf (`UMS.conf`)
-
-None.
 
 ---
 

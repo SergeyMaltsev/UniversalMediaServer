@@ -23,7 +23,7 @@
 Тесты (JUnit 5, `src/test/java`, в тегах своего патча): `FullyPlayedLabelTest` (`playback-labels`),
 `MacAddressesTest`, `MediaTableFilesStatusClearPlaybackTest` (`common`), `FolderManagerApiServletTest` (`folders-root`),
 `PlaybackPositionTrackerTest` (`position-tracker`), `ControlFolderSettingsTest` (`reload-media`), `FolderResetActionTest`
-(`folder-reset`), `IncompleteFilesTest` (`incomplete-files`); `ruid-no-mmap` проверяет штатный `ResourceIdentifierTest`. Запуск: `mvn test -P testing-windows`
+(`folder-reset`), `IncompleteFilesTest` (`incomplete-files`). Запуск: `mvn test -P testing-windows`
 (с `setup\build-tools.ps1`). Новый патч - новые тесты к нему.
 
 Сводка:
@@ -41,7 +41,6 @@
 | `settings-reload` | Изменение настройки перестраивает и общие папки, а не только корень | `MediaStore`, `Renderer` |
 | `deep-browse` | Прямой запрос папки по id (закладка клиента) работает сразу после перезапуска, без захода в корень | `MediaStore` |
 | `server-uuid` | Кнопка "New server UUID" в Custom Settings: новый UUID сервера и перезапуск (для копии UMS на другом ПК) | `MediaServer`, `ActionsApiServlet`, `CustomSettings.tsx` (раздел в теге `custom-settings`), `messages*.properties` |
-| `ruid-no-mmap` | RUID файла считается обычным чтением, а не отображением в память: свежие файлы не остаются занятыми UMS до сборки мусора | `ResourceIdentifier` |
 | `incomplete-files` | Файлы, которые еще качаются (торренты), не читаются MediaInfo / FFmpeg: показываются с песочными часами и без данных о медиа, перепроверяются в фоне, читаются один раз после докачки | `IncompleteFiles` (новый), `MediaScanner`, `MediaInfoStore`, `RealFile`, `DidlHelper`, `StoreResourceHelper`, `StoreItem`, `UmsConfiguration`, `CustomSettings.tsx` (раздел в теге `custom-settings`), `FolderManagerApiServlet`, `FolderFiles.tsx`, `folder-service.tsx` (строки в теге `folders-root`), `messages*.properties` |
 | `logo` | Свой логотип вместо логотипа UMS: в начале заголовка веб-интерфейса, иконки веб-интерфейса и вкладки браузера, значок сервера на ТВ (DLNA), окно и трей, `UMS.exe` и установщик, `README.md` | `UmsAppShell.tsx`; картинки `react-client/public/*`, `images/icon-*`, `icon-square-*`, `logo.*`, `external-resources/icon.ico`; `README.md` |
 | `release` | Релизы на GitHub форка: номер `<версия upstream>-custom.<N>` (например `15.9.0-custom.1`), установщик Windows x64 и portable zip; номер виден в веб-интерфейсе как версия | `project.properties`, `AboutApiServlet`; `build/release.ps1` (новый), `build/build.ps1 -CustomVersion`, `release-custom.bat` в корне рабочей папки |
@@ -611,29 +610,6 @@ Custom Settings -> "Files being downloaded" (рус.: "Недокачанные 
 |---|---|---|
 | `incomplete_files_check_seconds` | `60` | Столько секунд файл должен не меняться, чтобы его прочитали; это же интервал фоновой проверки. `0` = выключено |
 | `incomplete_files_zero_check` | `true` | Файл с выборочным блоком из одних нулей считается недокачанным |
-
----
-
-## ruid-no-mmap
-
-### Суть работы
-
-Исправление ошибки upstream. `ResourceIdentifier.getFileIdentifier()` (RUID - хэш XXH3 начала и конца файла при
-каждом разборе) читал файл через `FileChannel.map()`. Отображенный в память буфер держит файл открытым до сборки
-мусора, даже после закрытия канала: новый или измененный файл в общей папке оставался занятым процессом UMS
-(минуты). Windows в это время не дает перенести его в корзину (ошибка `0x7C` у `SHFileOperation`, "The specified
-path is invalid" у Проводника), переименовать или открыть монопольно; страдали удаление в корзину со страницы
-"Folder management" и любые программы, трогающие только что добавленный файл.
-
-Патч: сегменты читаются в обычный буфер (`readSegment`, `FileChannel.read`). Байты те же - RUID не меняется.
-
-### Настройки в UI
-
-Нет.
-
-### Настройки в conf (`UMS.conf`)
-
-Нет.
 
 ---
 

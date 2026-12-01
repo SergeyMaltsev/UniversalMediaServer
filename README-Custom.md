@@ -67,7 +67,7 @@ Branch `custom` = upstream `main` + patches; every change in the code is marked 
 | 4. Server control | `reload-media` |
 | 5. Devices | `common` |
 | 6. Interface and settings | `custom-settings`, `common`, `server-uuid`, `logo`, `readme-custom` |
-| 7. Fixes | `settings-reload`, `deep-browse`, `ruid-no-mmap`, `incomplete-files` |
+| 7. Fixes | `settings-reload`, `deep-browse`, `incomplete-files` |
 | Build and releases | `build-scripts` (`build/build.bat`, Windows x64 only), `release` (`build/release.ps1`: GitHub release `<upstream version>-custom.<N>`, installer + portable zip) |
 
 Tests: JUnit 5 in `src/test/java` (`mvn test -P testing-windows`) - `FullyPlayedLabelTest`, `MacAddressesTest`,
@@ -141,7 +141,7 @@ Tests: JUnit 5 in `src/test/java` (`mvn test -P testing-windows`) - `FullyPlayed
 | 4. Управление сервером | `reload-media` |
 | 5. Устройства | `common` |
 | 6. Интерфейс и настройки | `custom-settings`, `common`, `server-uuid`, `logo`, `readme-custom` |
-| 7. Исправления | `settings-reload`, `deep-browse`, `ruid-no-mmap`, `incomplete-files` |
+| 7. Исправления | `settings-reload`, `deep-browse`, `incomplete-files` |
 | Сборка и релизы | `build-scripts` (`build/build.bat`, только Windows x64), `release` (`build/release.ps1`: релиз на GitHub `<версия upstream>-custom.<N>`, установщик + portable zip) |
 
 Тесты: JUnit 5 в `src/test/java` (`mvn test -P testing-windows`) - `FullyPlayedLabelTest`, `MacAddressesTest`,
