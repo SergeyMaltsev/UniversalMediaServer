@@ -15,8 +15,9 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 // <custom:folders-root> Whole file: status bar under the files of the "Folder management" page
-import { Group, Text } from '@mantine/core'
-import { IconEye, IconMovie, IconSquareCheck } from '@tabler/icons-react'
+import { ActionIcon, CloseButton, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import { IconEye, IconFilter, IconMovie, IconSquareCheck } from '@tabler/icons-react'
+import { useEffect, useRef } from 'react'
 
 import { I18nInterface } from '../../services/i18n-service'
 import { accentColor, FolderFile, formatSize } from '../../services/folder-service'
@@ -31,31 +32,94 @@ function Total({ icon, label, files, color }: { icon: React.ReactNode, label: st
   )
 }
 
-/** Count and size of the selected, played and all files of the folder */
+/**
+ * The name filter button (shows / hides the filter field above the totals; hiding it clears the filter),
+ * then the count and size of the selected, played and all files of the folder
+ */
 export default function FolderStatusBar({
   i18n,
   files,
   selected,
+  showTotals,
+  filter,
+  onFilterChange,
+  filterShown,
+  onFilterShownChange,
 }: {
   i18n: I18nInterface
   files: FolderFile[]
   selected: string[]
+  /** false while no folder is open */
+  showTotals: boolean
+  filter: string
+  onFilterChange: (filter: string) => void
+  filterShown: boolean
+  onFilterShownChange: (shown: boolean) => void
 }) {
+  // The field gets the focus when the button shows it
+  const filterInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (filterShown) {
+      filterInput.current?.focus()
+    }
+  }, [filterShown])
+
+  // The cross: the field stays open with the cursor in it
+  const clearFilter = () => {
+    onFilterChange('')
+    filterInput.current?.focus()
+  }
+
+  const hideFilter = () => {
+    onFilterChange('')
+    onFilterShownChange(false)
+  }
+
   return (
-    <Group gap="lg" px="xs" pt={6} style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
-      <Total
-        icon={<IconSquareCheck size={14} />}
-        label={i18n.get('FilesSelected')}
-        files={files.filter(file => selected.includes(file.path))}
-      />
-      <Total
-        icon={<IconEye size={14} />}
-        label={i18n.get('FilesPlayed')}
-        files={files.filter(file => file.played)}
-        color={accentColor}
-      />
-      <Total icon={<IconMovie size={14} />} label={i18n.get('FilesTotal')} files={files} />
-    </Group>
+    <Stack gap={6} px="xs" pt={6} style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+      {filterShown && (
+        <TextInput
+          ref={filterInput}
+          size="xs"
+          leftSection={<IconFilter size={14} />}
+          placeholder={i18n.get('FilterByName')}
+          value={filter}
+          onChange={event => onFilterChange(event.currentTarget.value)}
+          onKeyDown={event => event.key === 'Escape' && hideFilter()}
+          rightSection={filter && <CloseButton size="sm" aria-label={i18n.get('Clear')} onClick={clearFilter} />}
+        />
+      )}
+      <Group gap="lg" wrap="wrap">
+        {/* At the side: above the button it would cover the field it opens */}
+        <Tooltip label={i18n.get('FilterByName')} withArrow position="right">
+          <ActionIcon
+            size="sm"
+            variant={filterShown ? 'light' : 'subtle'}
+            aria-label={i18n.get('FilterByName')}
+            aria-pressed={filterShown}
+            onClick={() => filterShown ? hideFilter() : onFilterShownChange(true)}
+          >
+            <IconFilter size={14} />
+          </ActionIcon>
+        </Tooltip>
+        {showTotals && (
+          <>
+            <Total
+              icon={<IconSquareCheck size={14} />}
+              label={i18n.get('FilesSelected')}
+              files={files.filter(file => selected.includes(file.path))}
+            />
+            <Total
+              icon={<IconEye size={14} />}
+              label={i18n.get('FilesPlayed')}
+              files={files.filter(file => file.played)}
+              color={accentColor}
+            />
+            <Total icon={<IconMovie size={14} />} label={i18n.get('FilesTotal')} files={files} />
+          </>
+        )}
+      </Group>
+    </Stack>
   )
 }
 // </custom:folders-root>

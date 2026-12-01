@@ -113,21 +113,26 @@ settings; changes require the right to change settings. Three panels:
 
 ```
 +----------------------+----------------------------------------------------------+---------------------------+
-| Series     [m]12 [e]5| [ ] Name                         Dur.    Codec    Size   | Mark played               |
-|  Detective [m]9  [e]3| [x] [*] Balthazar.S01E06.mkv     59:32   H264     1.2 GB | Mark all played           |
-|   Balthazar [m]9 [e]3| [ ] [30:43] Balthazar.S01E05...  58:10   H264     1.1 GB | Mark unplayed             |
-| TV         [m]40 [e]0|                                       Selected 1 of 9    | Mark all unplayed         |
-| -------------------- |                                                          | ------------------------- |
-| [x] Show counts      |                                                          | Delete played from disk   |
-| [x] Show played      |                                                          | Delete selected from disk |
+| [=][+][-]   [e][m][d]| Balthazar                                                | Mark played               |
+| Series     [m]12 [e]5| [ ] Name                         Dur.    Codec    Size   | Mark all played           |
+|  Detective [m]9  [e]3| [x] [*] Balthazar.S01E06.mkv     59:32   H264     1.2 GB | Mark unplayed             |
+|   Balthazar [m]9 [e]3| [ ] [30:43] Balthazar.S01E05...  58:10   H264     1.1 GB | Mark all unplayed         |
+| TV         [m]40 [e]0|                                                          | ------------------------- |
+|                      | [filter] Selected 1 (1.2 GB)  Played ...  Total ...      | Delete played from disk   |
+|                      |                                                          | Delete selected from disk |
 +----------------------+----------------------------------------------------------+---------------------------+
 ```
 
+- The page title "Folder management" is small (`md`) and is not shown on a phone (< 48em); the tree and file panels
+  fill the height of the window below it.
 - On the left - a tree of subfolders of the active Shared Content folders (hidden, `.` folders and `ignored_folder_names` are not
   shown). To the right of the folder name - columns (all with subfolders, `nodeProps` of the tree): played (in the color
-  of the selected folder; 0 - empty), number of audio/video files, their size. Above the tree there is a header of the columns - icons only
-  (eye, film, disk) with tooltips. Right under the tree - the "Expand all" / "Collapse all" buttons (all branches of the tree);
-  below them the checkboxes "Show played", "Show counts", "Show size". After actions the tree is refreshed.
+  of the selected folder; 0 - empty), number of audio/video files, their size. The top row of the tree panel (icon buttons with a rounded border):
+  first a burger (tooltip "Options") that opens a popup with the checkboxes "Show played", "Show counts", "Show size" and
+  "Merge virtual folders", then "+" / "-" (expand all / collapse all branches, tooltips "Expand all" / "Collapse all"); on the
+  right of the same row - the header of the columns, icons only (eye, film, disk) with tooltips (on a tablet the header
+  is a separate line that scrolls sideways with the tree). The tree takes all the rest of the panel height. After actions
+  the tree is refreshed.
 - Between the tree and the list there is a splitter (`PanelSplitter`): tree width 200..700 px; a second splitter - between
   the list and the button panel, panel width 120..400 px. Button labels wrap by words, longer than 4 lines
   are cut with "..."; the full text is in a tooltip. On a tablet
@@ -138,8 +143,10 @@ settings; changes require the right to change settings. Three panels:
   screen (< 48em) the panels go one under another.
 - Remembered in the browser (`localStorage`): checkboxes, tree and button panel widths, the last opened folder. When the page opens
   this folder is selected and the branches leading to it are expanded; if it no longer exists - the nearest existing folder above.
-- Under the page title, across the full width above the panels - a filter by file name (all words, case-insensitive;
-  the cross clears it). It is kept when moving to another folder and is not remembered in the browser. The list, the status line
+- Filter by file name (all words, case-insensitive): hidden by default to save height. The first button of the status line
+  under the list (filter icon, tooltip "Filter by name (all words)") shows the filter field above the totals and focuses it; pressing it
+  again (or Esc in the field) hides the field and clears the filter, the cross in the field only clears it. The button is
+  there also while no folder is open (the filter narrows the tree too). The filter is kept when moving to another folder and is not remembered in the browser. The list, the status line
   and the actions see only the matching files: "Mark all played", "Delete played from disk" and the selection do not touch
   files hidden by the filter. If all are hidden - "No files match the filter".
   The tree is filtered too (300 ms after typing, `GET tree?filter=...`, the same rule on the server): only folders
@@ -151,7 +158,7 @@ settings; changes require the right to change settings. Three panels:
   for files not yet scanned they are empty. The "Name" header is text, the column takes the rest of the width; the headers of the
   other columns are icons (clock, film, frame, disk) with tooltips, as above the tree; the width of these columns depends on
   the content. Sorting - click on a column header, a repeated click changes the direction (names are sorted "naturally": 2 before 10; video size - by the number of pixels). Under the list there is a status line
-  (`FolderStatusBar`): selected, played, total - the number of files and their total size, with icons. On the right -
+  (`FolderStatusBar`): the filter button, then selected, played, total - the number of files and their total size, with icons. On the right -
   actions, a panel 250 px wide.
 - Names - with a label by the same settings as for devices (`FullyPlayed.addPlaybackLabel`: position, thresholds,
   label switches); played files (`[*]`) are dimmed, with an eye icon before the name. A file still being downloaded
@@ -169,7 +176,7 @@ settings; changes require the right to change settings. Three panels:
   media libraries; SystemUpdateID). A file that is no longer on the disk is only removed from the media library. Message: how many
   files were deleted and how much space was freed.
 - Virtual folders of Shared Content (type "Virtual folders": one name, several folders) - a tree node with its own
-  name and a "folder" icon (value `virtual:Name`, nested - `virtual:Name/Inner`). Checkbox under the tree
+  name and a "folder" icon (value `virtual:Name`, nested - `virtual:Name/Inner`). Checkbox in the burger menu of the tree
   "Merge virtual folders" (`localStorage`, enabled by default):
   ```
   enabled                                   disabled

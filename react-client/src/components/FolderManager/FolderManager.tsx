@@ -15,9 +15,9 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 // <custom:folders-root> Whole file: "Folder management" page - folder tree, files, actions
-import { Box, Burger, Button, Checkbox, CloseButton, Divider, getTreeExpandedState, Group, LoadingOverlay, Paper, Popover, ScrollArea, Stack, Text, TextInput, Tooltip, TreeNodeData, useTree } from '@mantine/core'
+import { ActionIcon, Box, Burger, Checkbox, getTreeExpandedState, Group, LoadingOverlay, Paper, Popover, ScrollArea, Stack, Text, Tooltip, TreeNodeData, useTree } from '@mantine/core'
 import { useDebouncedValue, useLocalStorage, useMediaQuery } from '@mantine/hooks'
-import { IconChevronsDown, IconChevronsUp, IconFilter } from '@tabler/icons-react'
+import { IconMenu2, IconMinus, IconPlus } from '@tabler/icons-react'
 import axios from 'axios'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -52,8 +52,9 @@ import FolderTree, { FolderTreeHeader } from './FolderTree'
 import PanelSplitter from './PanelSplitter'
 import { useTabletLayout } from '../../utils/tablet-layout'
 
-// Below the title and the name filter
-const panelHeight = 'calc(100vh - 212px)'
+// Height of the tree and files panels: below the title (no title on a phone)
+const panelHeightWithTitle = 'calc(100vh - 157px)'
+const panelHeightNoTitle = 'calc(100vh - 122px)'
 const actionsMinWidth = 120
 const actionsMaxWidth = 400
 const treeMinWidth = 200
@@ -95,6 +96,12 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
   const tablet = useTabletLayout()
   const [tabletTreeWidth, setTabletTreeWidth] = useLocalStorage({ key: 'folder-manager-tree-width-tablet', defaultValue: 240 })
   const [actionsMenuOpened, setActionsMenuOpened] = useState(false)
+  // Burger at the top of the tree: the column and merge checkboxes
+  const [treeMenuOpened, setTreeMenuOpened] = useState(false)
+  // The name filter field is shown by the filter button of the status bar (saves height)
+  const [filterShown, setFilterShown] = useState(false)
+  // Phone (neither wide nor tablet): no page title, the panels get its height
+  const panelHeight = wide || tablet ? panelHeightWithTitle : panelHeightNoTitle
   const restored = useRef(false)
   const treeController = useTree()
   const canModify = session.havePermission(UmsPermission.settings_modify)
@@ -349,56 +356,87 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
     />
   )
 
+  /** Burger with the tree settings (count columns, merging of virtual folders) */
+  const treeMenu = (
+    <Popover opened={treeMenuOpened} onChange={setTreeMenuOpened} position="bottom-start" shadow="md" withArrow>
+      <Popover.Target>
+        <Tooltip label={i18n.get('Options')} withArrow>
+          <ActionIcon
+            variant={treeMenuOpened ? 'light' : 'default'}
+            size="sm"
+            aria-label={i18n.get('Options')}
+            aria-expanded={treeMenuOpened}
+            onClick={() => setTreeMenuOpened(opened => !opened)}
+          >
+            <IconMenu2 size={16} />
+          </ActionIcon>
+        </Tooltip>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap={8}>
+          <Checkbox size="xs" label={i18n.get('ShowFolderPlayedCount')} checked={showPlayed} onChange={event => setShowPlayed(event.currentTarget.checked)} />
+          <Checkbox size="xs" label={i18n.get('ShowFolderFilesCount')} checked={showCount} onChange={event => setShowCount(event.currentTarget.checked)} />
+          <Checkbox size="xs" label={i18n.get('ShowFolderSize')} checked={showSize} onChange={event => setShowSize(event.currentTarget.checked)} />
+          <Tooltip label={i18n.get('MergeVirtualFoldersHint')} multiline w={280} withArrow position="bottom-start">
+            <Checkbox
+              size="xs"
+              label={i18n.get('MergeVirtualFolders')}
+              checked={mergeVirtual}
+              onChange={event => setMergeVirtual(event.currentTarget.checked)}
+            />
+          </Tooltip>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  )
+
+  /** Top row of the tree panel: the settings burger, expand all, collapse all */
+  const treeToolbar = (
+    <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+      {treeMenu}
+      <Tooltip label={i18n.get('FolderTreeExpandAll')} withArrow>
+        <ActionIcon variant="default" size="sm" aria-label={i18n.get('FolderTreeExpandAll')} onClick={() => treeController.expandAllNodes()}>
+          <IconPlus size={16} />
+        </ActionIcon>
+      </Tooltip>
+      <Tooltip label={i18n.get('FolderTreeCollapseAll')} withArrow>
+        <ActionIcon variant="default" size="sm" aria-label={i18n.get('FolderTreeCollapseAll')} onClick={() => treeController.collapseAllNodes()}>
+          <IconMinus size={16} />
+        </ActionIcon>
+      </Tooltip>
+    </Group>
+  )
+
   const treePanel = (
-    // Tablet: as high as the files panel, the tree takes what the buttons and checkboxes leave (they wrap in a narrow panel)
-    <Paper
-      withBorder
-      p="xs"
-      h={tablet ? `calc(${panelHeight} - 15px)` : '100%'}
-      style={tablet ? { display: 'flex', flexDirection: 'column' } : undefined}
-    >
+    // As high as the files panel; the tree takes all the height below the top row
+    <Paper withBorder p="xs" h={panelHeight} style={{ display: 'flex', flexDirection: 'column' }}>
       {tablet
         ? (
-            // As wide as the longest name (scrolls sideways); the column icons scroll with the counts
-            <ScrollArea style={{ flex: 1, minHeight: 0 }}>
-              <Box w="max-content" miw="100%">
-                <Box pos="sticky" top={0} bg="var(--mantine-color-body)" style={{ zIndex: 1 }}>
-                  <FolderTreeHeader i18n={i18n} shown={shownColumns} />
+            <>
+              {treeToolbar}
+              {/* As wide as the longest name (scrolls sideways); the column icons scroll with the counts */}
+              <ScrollArea style={{ flex: 1, minHeight: 0 }}>
+                <Box w="max-content" miw="100%">
+                  <Box pos="sticky" top={0} bg="var(--mantine-color-body)" style={{ zIndex: 1 }}>
+                    <FolderTreeHeader i18n={i18n} shown={shownColumns} />
+                  </Box>
+                  {folderTree}
                 </Box>
-                {folderTree}
-              </Box>
-            </ScrollArea>
+              </ScrollArea>
+            </>
           )
         : (
             <>
-              <FolderTreeHeader i18n={i18n} shown={shownColumns} />
-              <ScrollArea h={`calc(${panelHeight} - 175px)`}>
+              {/* The buttons and the column icons share one row */}
+              <Group gap="xs" wrap="nowrap" justify="space-between" align="flex-start">
+                {treeToolbar}
+                <FolderTreeHeader i18n={i18n} shown={shownColumns} />
+              </Group>
+              <ScrollArea style={{ flex: 1, minHeight: 0 }}>
                 {folderTree}
               </ScrollArea>
             </>
           )}
-      <Group gap="xs" pt={6} px="xs">
-        <Button size="compact-xs" variant="subtle" leftSection={<IconChevronsDown size={14} />} onClick={() => treeController.expandAllNodes()}>
-          {i18n.get('FolderTreeExpandAll')}
-        </Button>
-        <Button size="compact-xs" variant="subtle" leftSection={<IconChevronsUp size={14} />} onClick={() => treeController.collapseAllNodes()}>
-          {i18n.get('FolderTreeCollapseAll')}
-        </Button>
-      </Group>
-      <Divider my="xs" />
-      <Stack gap={6} px="xs" pb={4}>
-        <Checkbox size="xs" label={i18n.get('ShowFolderPlayedCount')} checked={showPlayed} onChange={event => setShowPlayed(event.currentTarget.checked)} />
-        <Checkbox size="xs" label={i18n.get('ShowFolderFilesCount')} checked={showCount} onChange={event => setShowCount(event.currentTarget.checked)} />
-        <Checkbox size="xs" label={i18n.get('ShowFolderSize')} checked={showSize} onChange={event => setShowSize(event.currentTarget.checked)} />
-        <Tooltip label={i18n.get('MergeVirtualFoldersHint')} multiline w={280} withArrow position="top-start">
-          <Checkbox
-            size="xs"
-            label={i18n.get('MergeVirtualFolders')}
-            checked={mergeVirtual}
-            onChange={event => setMergeVirtual(event.currentTarget.checked)}
-          />
-        </Tooltip>
-      </Stack>
     </Paper>
   )
 
@@ -463,14 +501,8 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
   )
 
   const filesPanel = (
-    // Tablet: same height as the tree panel, the list takes what the title and the status bar leave
-    <Paper
-      withBorder
-      p="xs"
-      pos="relative"
-      h={tablet ? `calc(${panelHeight} - 15px)` : undefined}
-      style={tablet ? { display: 'flex', flexDirection: 'column' } : undefined}
-    >
+    // Same height as the tree panel, the list takes what the title and the status bar leave
+    <Paper withBorder p="xs" pos="relative" h={panelHeight} style={{ display: 'flex', flexDirection: 'column' }}>
       <LoadingOverlay visible={busy} overlayProps={{ blur: 1 }} />
       {tablet
         ? (
@@ -480,11 +512,21 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
             </Group>
           )
         : folderTitle}
-      <ScrollArea h={tablet ? undefined : `calc(${panelHeight} - 66px)`} style={tablet ? { flex: 1, minHeight: 0 } : undefined}>
+      <ScrollArea style={{ flex: 1, minHeight: 0 }}>
         {/* Tablet: the table keeps a readable width, the panel scrolls sideways */}
         {tablet ? <Box miw={tabletFilesMinWidth}>{folderFiles}</Box> : folderFiles}
       </ScrollArea>
-      {folder && <FolderStatusBar i18n={i18n} files={shownFiles} selected={shownSelected} />}
+      {/* Also without an open folder: the filter button narrows the tree too */}
+      <FolderStatusBar
+        i18n={i18n}
+        files={shownFiles}
+        selected={shownSelected}
+        showTotals={!!folder}
+        filter={filter}
+        onFilterChange={setFilter}
+        filterShown={filterShown}
+        onFilterShownChange={setFilterShown}
+      />
     </Paper>
   )
 
@@ -496,15 +538,7 @@ export default function FolderManager({ i18n, session }: { i18n: I18nInterface, 
 
   return (
     <Box>
-      <Text size="lg" mb="md">{i18n.get('FolderManagement')}</Text>
-      <TextInput
-        mb="md"
-        leftSection={<IconFilter size={16} />}
-        placeholder={i18n.get('FilterByName')}
-        value={filter}
-        onChange={event => setFilter(event.currentTarget.value)}
-        rightSection={filter && <CloseButton size="sm" aria-label={i18n.get('Clear')} onClick={() => setFilter('')} />}
-      />
+      {(wide || tablet) && <Text size="md" fw={500} mb="xs">{i18n.get('FolderManagement')}</Text>}
       {wide
         ? (
             <Group gap={0} align="flex-start" wrap="nowrap">
