@@ -52,7 +52,6 @@ already watched, and you manage the folders from the browser - without renaming 
 
 - Changing a setting applies to all folders at once, without a server restart.
 - A folder bookmarked on the TV opens right after the server restarts.
-- New files are no longer kept locked by the server: they can be moved or deleted at once.
 - Files still being downloaded (torrents) no longer load the CPU: they are shown with an hourglass before the title
   and read once the download is complete (the waiting time is set in the settings).
 
@@ -128,7 +127,6 @@ Tests: JUnit 5 in `src/test/java` (`mvn test -P testing-windows`) - `FullyPlayed
 
 - Изменение настройки сразу действует во всех папках, без перезапуска сервера.
 - Папка из закладки на телевизоре открывается сразу после перезапуска сервера.
-- Новые файлы больше не остаются занятыми сервером: их сразу можно переместить или удалить.
 - Файлы, которые еще качаются (торренты), больше не грузят процессор: они видны с песочными часами перед названием
   и читаются один раз после докачки (время ожидания задается в настройках).
 
