@@ -588,6 +588,9 @@ public class UmsConfiguration extends BaseConfiguration {
 		KEY_NETWORK_INTERFACE,
 		KEY_SERVER_HOSTNAME,
 		KEY_SERVER_PORT,
+		// <custom:network-interfaces> The skip list is read again when the media server restarts
+		KEY_SKIP_NETWORK_INTERFACES,
+		// </custom:network-interfaces>
 		KEY_UPNP_ENABLED
 	);
 
@@ -6237,6 +6240,13 @@ public class UmsConfiguration extends BaseConfiguration {
 		jObj.addProperty(KEY_MUX_ALLAUDIOTRACKS, false);
 		jObj.addProperty(KEY_MPEG2_MAIN_SETTINGS, "Automatic (Wired)");
 		jObj.addProperty(KEY_NETWORK_INTERFACE, "");
+		// <custom:network-interfaces> The skip list is editable in the web UI (same default as getSkipNetworkInterfaces)
+		JsonArray skipNetworkInterfaces = new JsonArray();
+		for (String name : "tap,vmnet,vnic,virtualbox".split(",")) {
+			skipNetworkInterfaces.add(name);
+		}
+		jObj.add(KEY_SKIP_NETWORK_INTERFACES, skipNetworkInterfaces);
+		// </custom:network-interfaces>
 		int numberOfCpuCores = Runtime.getRuntime().availableProcessors();
 		if (numberOfCpuCores < 1) {
 			numberOfCpuCores = 1;

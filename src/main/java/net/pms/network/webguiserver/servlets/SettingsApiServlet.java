@@ -95,6 +95,10 @@ public class SettingsApiServlet extends GuiHttpServlet {
 				selectionSettings.add("gpuEncodingH264AccelerationMethods", GPU_ENCODING_H264_ACCELERATION_METHODS);
 				selectionSettings.add("gpuEncodingH265AccelerationMethods", GPU_ENCODING_H265_ACCELERATION_METHODS);
 				selectionSettings.add("networkInterfaces", NetworkConfiguration.getNetworkInterfacesAsJsonArray());
+				// <custom:network-interfaces> Suggestions for the skip list and the interface the media server uses now
+				selectionSettings.add("allNetworkInterfaces", NetworkConfiguration.getAllNetworkInterfaceNamesAsJsonArray());
+				selectionSettings.addProperty("usedNetworkInterface", NetworkConfiguration.getUsedNetworkInterfaceDescription());
+				// </custom:network-interfaces>
 				selectionSettings.add("sortMethods", SORT_METHODS);
 				selectionSettings.add("subtitlesCodepages", SUBTITLES_CODEPAGES);
 				selectionSettings.add("subtitlesDepth", SUBTITLES_DEPTH);

@@ -14,7 +14,12 @@
  * this program; if not, write to the Free Software Foundation, Inc., 51
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
-import { Accordion, Anchor, Checkbox, Divider, Group, NumberInput, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+// <custom-remove:network-interfaces>
+// import { Accordion, Anchor, Checkbox, Divider, Group, NumberInput, Select, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+// </custom-remove:network-interfaces>
+// <custom:network-interfaces> TagsInput for the skip list
+import { Accordion, Anchor, Checkbox, Divider, Group, NumberInput, Select, Stack, TagsInput, Text, TextInput, Tooltip } from '@mantine/core'
+// </custom:network-interfaces>
 import { UseFormReturnType } from '@mantine/form'
 
 import { I18nInterface } from '../../services/i18n-service'
@@ -234,20 +239,55 @@ export default function GeneralSettings({
           </Accordion.Panel>
         </Accordion.Item>
       )}
-      {advancedSettings && (
-        <Accordion.Item value="NetworkSettingsAdvanced">
-          <Accordion.Control>{i18n.get('NetworkSettingsAdvanced')}</Accordion.Control>
-          <Accordion.Panel>
+      {/* <custom:network-interfaces> Always shown: the interface in use, the forced interface, the skip list, the forced IP */}
+      <Accordion.Item value="NetworkInterfaces">
+        <Accordion.Control>{i18n.get('NetworkInterfaces')}</Accordion.Control>
+        <Accordion.Panel>
+          <Stack gap="xs">
+            <Text size="sm">
+              {i18n.get('UsedNetworkInterface') + ': '}
+              <Text span fw={600} c={selectionSettings?.usedNetworkInterface ? undefined : 'red'}>
+                {selectionSettings?.usedNetworkInterface || i18n.get('MediaServerNotStarted')}
+              </Text>
+            </Text>
             <Select
               label={i18n.get('ForceNetworkingInterface')}
               data={i18n.getValueLabelData(selectionSettings?.networkInterfaces)}
               {...form.getInputProps('network_interface')}
             />
+            <TagsInput
+              label={i18n.get('SkipNetworkInterfaces')}
+              description={i18n.get('SkipNetworkInterfacesHint')}
+              data={selectionSettings?.allNetworkInterfaces ?? []}
+              clearable
+              value={(form.values['skip_network_interfaces'] as string[] | undefined) ?? []}
+              onChange={value => form.setFieldValue('skip_network_interfaces', value)}
+            />
             <TextInput
-              mt="xs"
               label={i18n.get('ForceIpServer')}
               {...form.getInputProps('hostname')}
             />
+            <Text size="xs" c="dimmed">{i18n.get('NetworkInterfacesRestartHint')}</Text>
+          </Stack>
+        </Accordion.Panel>
+      </Accordion.Item>
+      {/* </custom:network-interfaces> */}
+      {advancedSettings && (
+        <Accordion.Item value="NetworkSettingsAdvanced">
+          <Accordion.Control>{i18n.get('NetworkSettingsAdvanced')}</Accordion.Control>
+          <Accordion.Panel>
+            {/* <custom-remove:network-interfaces> */}
+            {/* <Select */}
+            {/*   label={i18n.get('ForceNetworkingInterface')} */}
+            {/*   data={i18n.getValueLabelData(selectionSettings?.networkInterfaces)} */}
+            {/*   {...form.getInputProps('network_interface')} */}
+            {/* /> */}
+            {/* <TextInput */}
+            {/*   mt="xs" */}
+            {/*   label={i18n.get('ForceIpServer')} */}
+            {/*   {...form.getInputProps('hostname')} */}
+            {/* /> */}
+            {/* </custom-remove:network-interfaces> */}
             <Group>
               <NumberInput
                 label={i18n.get('MaximumBandwidthMbs')}

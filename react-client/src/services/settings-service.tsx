@@ -33,6 +33,10 @@ export interface SelectionSettingsData {
   gpuEncodingH264AccelerationMethods: ValueLabelData[]
   gpuEncodingH265AccelerationMethods: ValueLabelData[]
   networkInterfaces: ValueLabelData[]
+  // <custom:network-interfaces> All adapters of the system (skip list suggestions), the one the media server uses
+  allNetworkInterfaces?: string[]
+  usedNetworkInterface?: string
+  // </custom:network-interfaces>
   sortMethods: ValueLabelData[]
   subtitlesCodepages: ValueLabelData[]
   subtitlesDepth: ValueLabelData[]

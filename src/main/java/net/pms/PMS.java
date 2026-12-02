@@ -659,6 +659,9 @@ public class PMS {
 		TaskRunner.getInstance().submitNamed("restart", true, () -> {
 			WebSocketDispatcher.notifyAll("server-restart", "Server is restarting", "Server status", "red", true);
 			MediaServer.stop();
+			// <custom:network-interfaces> A skip list changed in the web UI takes effect before the server picks its interface
+			NetworkConfiguration.reloadSkipNetworkInterfaces();
+			// </custom:network-interfaces>
 			resetRenderers(true);
 
 			LOGGER.trace("Waiting 1 second...");

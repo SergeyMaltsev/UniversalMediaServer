@@ -17,6 +17,9 @@
 package net.pms.network.configuration;
 
 import com.google.gson.JsonArray;
+// <custom:network-interfaces> Adapter names for the web UI
+import com.google.gson.JsonPrimitive;
+// </custom:network-interfaces>
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -33,6 +36,9 @@ import java.util.Map;
 import java.util.Set;
 import net.pms.PMS;
 import net.pms.configuration.UmsConfiguration;
+// <custom:network-interfaces> The interface the media server uses, for the web UI
+import net.pms.network.mediaserver.MediaServer;
+// </custom:network-interfaces>
 import net.pms.network.mediaserver.MediaServerNetworkConfigurationListener;
 import net.pms.util.UMSUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -85,7 +91,12 @@ public class NetworkConfiguration {
 	 *
 	 * @see UmsConfiguration#getSkipNetworkInterfaces()
 	 */
-	private static final List<String> SKIP_NETWORK_INTERFACES = PMS.getConfiguration().getSkipNetworkInterfaces();
+	// <custom-remove:network-interfaces>
+	// private static final List<String> SKIP_NETWORK_INTERFACES = PMS.getConfiguration().getSkipNetworkInterfaces();
+	// </custom-remove:network-interfaces>
+	// <custom:network-interfaces> Mutable: the web UI changes it, reloaded when the media server restarts
+	private static final List<String> SKIP_NETWORK_INTERFACES = new ArrayList<>(PMS.getConfiguration().getSkipNetworkInterfaces());
+	// </custom:network-interfaces>
 	private static final List<NetworkConfigurationListenerInterface> LISTENERS = new ArrayList<>();
 	private static final List<NetworkConfigurationListenerInterface> LISTENERS_REMOVED = new ArrayList<>();
 
@@ -319,6 +330,80 @@ public class NetworkConfiguration {
 
 		return addrSet;
 	}
+
+	// <custom:network-interfaces> Skip list changed in the web UI applies on a media server restart; all adapters for the UI
+	/**
+	 * Reads skip_network_interfaces again, forgets the known interfaces that
+	 * are skipped now and scans again (adds the ones no longer skipped). Called
+	 * while the media server is stopped, before it starts again: it then
+	 * chooses its interface from the new list.
+	 */
+	public static void reloadSkipNetworkInterfaces() {
+		List<String> skip = CONFIGURATION.getSkipNetworkInterfaces();
+		synchronized (SKIP_NETWORK_INTERFACES) {
+			if (SKIP_NETWORK_INTERFACES.equals(skip)) {
+				return;
+			}
+			SKIP_NETWORK_INTERFACES.clear();
+			SKIP_NETWORK_INTERFACES.addAll(skip);
+		}
+		LOGGER.info("Network interfaces to skip changed: {}", skip);
+		synchronized (INTERFACES_ASSOCIATIONS) {
+			INTERFACES_ASSOCIATIONS.values().removeIf(ia -> {
+				if (!skipNetworkInterface(ia.iface.getName(), ia.iface.getDisplayName())) {
+					return false;
+				}
+				Integer index = ia.iface.getIndex();
+				synchronized (INTERFACES_WITH_ASSOCIATED_ADDRESS) {
+					INTERFACES_WITH_ASSOCIATED_ADDRESS.remove(index);
+				}
+				synchronized (ADDRESS_MAP) {
+					ADDRESS_MAP.remove(index);
+				}
+				LOGGER.info("Network interface {} ({}) is skipped now", ia.iface.getName(), ia.iface.getDisplayName());
+				return true;
+			});
+		}
+		checkNetworkInterfaces(false);
+	}
+
+	/**
+	 * The display names of all network interfaces of the system that are up
+	 * and have an IPv4 address, also the skipped ones: suggestions for the skip
+	 * list in the web UI.
+	 */
+	public static JsonArray getAllNetworkInterfaceNamesAsJsonArray() {
+		JsonArray names = new JsonArray();
+		try {
+			for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+				if (ni.isUp() && !ni.isLoopback() && Collections.list(ni.getInetAddresses()).stream().anyMatch(NetworkConfiguration::isRelevantAddress)) {
+					String name = StringUtils.defaultIfBlank(ni.getDisplayName(), ni.getName()).trim();
+					if (!names.contains(new JsonPrimitive(name))) {
+						names.add(name);
+					}
+				}
+			}
+		} catch (SocketException e) {
+			LOGGER.debug("Unable to list the network interfaces: {}", e.getMessage());
+		}
+		return names;
+	}
+
+	/**
+	 * The interface and address the media server uses now, e.g.
+	 * "Intel(R) Ethernet Controller I226-V (192.168.0.100)", or an empty string
+	 * while it is not started.
+	 */
+	public static String getUsedNetworkInterfaceDescription() {
+		NetworkInterface ni = MediaServer.getNetworkInterface();
+		InetAddress address = MediaServer.getInetAddress();
+		if (ni == null) {
+			return "";
+		}
+		String name = StringUtils.defaultIfBlank(ni.getDisplayName(), ni.getName()).trim();
+		return address != null ? name + " (" + address.getHostAddress() + ")" : name;
+	}
+	// </custom:network-interfaces>
 
 	/**
 	 * Discovers the list of relevant network INTERFACES for the system.

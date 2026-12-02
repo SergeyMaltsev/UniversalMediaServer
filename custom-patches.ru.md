@@ -42,6 +42,7 @@
 | `deep-browse` | Прямой запрос папки по id (закладка клиента) работает сразу после перезапуска, без захода в корень | `MediaStore` |
 | `server-uuid` | Кнопка "New server UUID" в Custom Settings: новый UUID сервера и перезапуск (для копии UMS на другом ПК) | `MediaServer`, `ActionsApiServlet`, `CustomSettings.tsx` (раздел в теге `custom-settings`), `messages*.properties` |
 | `incomplete-files` | Файлы, которые еще качаются (торренты), не читаются MediaInfo / FFmpeg: показываются с песочными часами и без данных о медиа, перепроверяются в фоне, читаются один раз после докачки | `IncompleteFiles` (новый), `MediaScanner`, `MediaInfoStore`, `RealFile`, `DidlHelper`, `StoreResourceHelper`, `StoreItem`, `UmsConfiguration`, `CustomSettings.tsx` (раздел в теге `custom-settings`), `FolderManagerApiServlet`, `FolderFiles.tsx`, `folder-service.tsx` (строки в теге `folders-root`), `messages*.properties` |
+| `network-interfaces` | Всегда видимый раздел "Сетевые интерфейсы" в General Settings: используемый адаптер, принудительный адаптер, список пропуска (подсказки - все адаптеры), принудительный IP; список пропуска применяется при перезапуске медиасервера | `NetworkConfiguration`, `PMS`, `UmsConfiguration`, `SettingsApiServlet`, `GeneralSettings.tsx`, `ServerSettings.tsx`, `settings-service.tsx`, `messages*.properties` |
 | `logo` | Свой логотип вместо логотипа UMS: в начале заголовка веб-интерфейса, иконки веб-интерфейса и вкладки браузера, значок сервера на ТВ (DLNA), окно и трей, `UMS.exe` и установщик, `README.md` | `UmsAppShell.tsx`; картинки `react-client/public/*`, `images/icon-*`, `icon-square-*`, `logo.*`, `external-resources/icon.ico`; `README.md` |
 | `release` | Релизы на GitHub форка: номер `<версия upstream>-custom.<N>` (например `15.9.0-custom.1`), установщик Windows x64 и portable zip; номер виден в веб-интерфейсе как версия | `project.properties`, `AboutApiServlet`; `build/release.ps1` (новый), `build/build.ps1 -CustomVersion`, `release-custom.bat` в корне рабочей папки |
 | `readme-custom` | `README-Custom.md` - что меняет форк, для пользователей (по группам изменений, английский и русский), ссылка в `README.md` ("Custom fork"); вкладка "Custom edition" на странице "О программе" показывает этот файл (Markdown -> HTML через showdown, раздел по языку интерфейса: русский или английский) | `README-Custom.md` (новый), `README.md`, `About.tsx`, `CustomEdition.tsx` (новый), `messages*.properties`; зависимость `showdown` и `@types/showdown` в `react-client/package.json` и `yarn.lock` (в JSON тегов нет) |
@@ -680,6 +681,47 @@ UMS. Все картинки сделаны из него (Pillow, ресайз 
 ### Настройки в conf (`UMS.conf`)
 
 Нет.
+
+---
+
+## network-interfaces
+
+### Что делает
+
+В штатном UMS сетевой адаптер медиасервера выбирается в General Settings -> "Network settings (advanced)", которые
+видны только с "Show advanced settings", а список пропускаемых адаптеров (`skip_network_interfaces`) есть только в
+`UMS.conf`. Когда появляется новый адаптер (VPN-клиент, например туннель Wintun, виртуальная машина), UMS может выбрать
+его и объявить адрес, до которого устройства не достают: сервер пропадает с телевизоров.
+
+Патч:
+
+- В General Settings всегда виден раздел "Сетевые интерфейсы" ("Network interfaces"): адаптер и адрес, которые
+  медиасервер использует сейчас (красным "медиасервер не запущен", если нет), "Force networking on interface",
+  "Пропускать сетевые интерфейсы" (метки; подсказки - все адаптеры компьютера, которые включены и имеют IPv4-адрес,
+  в том числе пропущенные), "Force IP of the server" и пояснение, что изменения вступают в силу после перезапуска
+  медиасервера. Оба поля из расширенного раздела убраны.
+- `skip_network_interfaces` есть в веб-настройках (`getWebSettingsWithDefaults`, по умолчанию `tap, vmnet, vnic,
+  virtualbox`) и в `NEED_MEDIA_SERVER_RELOAD_FLAGS`: после сохранения загорается штатная кнопка перезапуска.
+- `NetworkConfiguration.reloadSkipNetworkInterfaces()`, вызывается из `PMS.resetMediaServer()` между остановкой и
+  запуском: заново читает список, забывает известные адаптеры, которые теперь пропускаются, и сканирует заново, так что
+  перезапущенный сервер выбирает адаптер по новому списку. Раньше список читался один раз при старте программы.
+- `ServerSettings.tsx`: при слиянии значений по умолчанию с сохраненными список пропуска заменяется целиком (`_.merge`
+  сливал массивы по позициям и дописывал значения по умолчанию к более короткому списку).
+
+Сравнение (штатное правило): строка пропускает адаптер, чье короткое имя (`eth2`, `net1`) или описание начинается с
+нее, без учета регистра; например `Rust Wintun` пропускает "Rust Wintun Tunnel Tunnel".
+
+### Настройки в UI
+
+Server Settings -> General Settings -> "Network interfaces" ("Сетевые интерфейсы").
+
+### Настройки в conf (`UMS.conf`)
+
+| Ключ | По умолчанию | Значение |
+|---|---|---|
+| `network_interface` | пусто (автоопределение) | Адаптер медиасервера по описанию. Если при запуске его нет или он выключен, медиасервер не запускается (штатное поведение) |
+| `skip_network_interfaces` | `tap,vmnet,vnic,virtualbox` | Пропускаемые адаптеры: начала короткого имени или описания |
+| `hostname` | пусто | Принудительный IP сервера |
 
 ---
 

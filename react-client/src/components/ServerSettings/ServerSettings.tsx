@@ -36,6 +36,11 @@ import NavigationSettings from './NavigationSettings'
 import RenderersSettings from './RenderersSettings'
 import TranscodingSettings from './TranscodingSettings'
 
+// <custom:network-interfaces> _.merge merges arrays by position: a shorter skip list got the defaults appended
+const replaceSkipList = (_target: unknown, source: unknown, key: string) =>
+  key === 'skip_network_interfaces' && Array.isArray(source) ? source : undefined
+// </custom:network-interfaces>
+
 export default function ServerSettings({ i18n, session }: { i18n: I18nInterface, session: SessionInterface }) {
   const [advancedSettings, setAdvancedSettings] = useLocalStorage<boolean>({
     key: 'show-advanced-settings',
@@ -73,7 +78,12 @@ export default function ServerSettings({ i18n, session }: { i18n: I18nInterface,
     if (session.serverConfiguration === null) {
       return
     }
-    const userConfig = _.merge({}, configuration, session.serverConfiguration)
+    // <custom-remove:network-interfaces>
+    // const userConfig = _.merge({}, configuration, session.serverConfiguration)
+    // </custom-remove:network-interfaces>
+    // <custom:network-interfaces> The skip list is replaced, not merged by position
+    const userConfig = _.mergeWith({}, configuration, session.serverConfiguration, replaceSkipList)
+    // </custom:network-interfaces>
     session.setServerConfiguration(null)
     setConfiguration(userConfig)
     form.setValues(userConfig)
@@ -88,7 +98,12 @@ export default function ServerSettings({ i18n, session }: { i18n: I18nInterface,
           setDefaultConfiguration(settingsResponse.userSettingsDefaults)
 
           // merge defaults with what we receive, which might only be non-default values
-          const userConfig = _.merge({}, settingsResponse.userSettingsDefaults, settingsResponse.userSettings)
+          // <custom-remove:network-interfaces>
+          // const userConfig = _.merge({}, settingsResponse.userSettingsDefaults, settingsResponse.userSettings)
+          // </custom-remove:network-interfaces>
+          // <custom:network-interfaces> The skip list is replaced, not merged by position
+          const userConfig = _.mergeWith({}, settingsResponse.userSettingsDefaults, settingsResponse.userSettings, replaceSkipList)
+          // </custom:network-interfaces>
 
           setConfiguration(userConfig)
           form.initialize(userConfig)

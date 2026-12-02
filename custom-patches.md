@@ -43,6 +43,7 @@ Summary:
 | `deep-browse` | A direct request for a folder by id (client bookmark) works right after a restart, without opening the root first | `MediaStore` |
 | `server-uuid` | "New server UUID" button in Custom Settings: new server UUID and restart (for a copy of UMS on another PC) | `MediaServer`, `ActionsApiServlet`, `CustomSettings.tsx` (section in the `custom-settings` tag), `messages*.properties` |
 | `incomplete-files` | Files still being downloaded (torrents) are not read by MediaInfo / FFmpeg: shown with an hourglass and without media data, checked again in the background, read once when complete | `IncompleteFiles` (new), `MediaScanner`, `MediaInfoStore`, `RealFile`, `DidlHelper`, `StoreResourceHelper`, `StoreItem`, `UmsConfiguration`, `CustomSettings.tsx` (section in the `custom-settings` tag), `FolderManagerApiServlet`, `FolderFiles.tsx`, `folder-service.tsx` (lines in the `folders-root` tag), `messages*.properties` |
+| `network-interfaces` | Always visible "Network interfaces" section in General Settings: the adapter in use, the forced adapter, the skip list (suggestions of all adapters), the forced IP; the skip list applies on a media server restart | `NetworkConfiguration`, `PMS`, `UmsConfiguration`, `SettingsApiServlet`, `GeneralSettings.tsx`, `ServerSettings.tsx`, `settings-service.tsx`, `messages*.properties` |
 | `logo` | Own logo instead of the UMS logo: at the start of the web UI header, web UI icon and browser tab, server icon on TV (DLNA), desktop window and tray, `UMS.exe` and installer, `README.md` | `UmsAppShell.tsx`; images `react-client/public/*`, `images/icon-*`, `icon-square-*`, `logo.*`, `external-resources/icon.ico`; `README.md` |
 | `release` | GitHub releases of the fork: number `<upstream version>-custom.<N>` (for example `15.9.0-custom.1`), Windows x64 installer and portable zip; the number is shown in the web UI as the version | `project.properties`, `AboutApiServlet`; `build/release.ps1` (new), `build/build.ps1 -CustomVersion`, `release-custom.bat` in the root of the working folder |
 | `readme-custom` | `README-Custom.md` - what the fork changes, for users (grouped by kind of change, English and Russian), link in `README.md` ("Custom fork"); the "Custom edition" tab on the "About" page shows this file (Markdown -> HTML via showdown, section chosen by the UI language: Russian or English) | `README-Custom.md` (new), `README.md`, `About.tsx`, `CustomEdition.tsx` (new), `messages*.properties`; dependency `showdown` and `@types/showdown` in `react-client/package.json` and `yarn.lock` (JSON has no tags) |
@@ -657,6 +658,47 @@ None.
 ### Settings in conf (`UMS.conf`)
 
 None.
+
+---
+
+## network-interfaces
+
+### What it does
+
+In stock UMS the network adapter of the media server is chosen in General Settings -> "Network settings (advanced)",
+which is visible only with "Show advanced settings", and the list of adapters to skip (`skip_network_interfaces`)
+exists only in `UMS.conf`. When a new adapter appears (a VPN client such as a Wintun tunnel, a virtual machine), UMS
+can pick it and advertise an address the devices cannot reach: the server disappears from the TVs.
+
+The patch:
+
+- General Settings gets an always visible section "Network interfaces": the adapter and address the media server uses
+  now (red "the media server is not started" if none), "Force networking on interface", "Network interfaces to skip"
+  (tags; the suggestions are all adapters of the computer that are up and have an IPv4 address, also the skipped
+  ones), "Force IP of the server", and a note that changes take effect after the media server restarts. The two
+  forced fields are removed from the advanced section.
+- `skip_network_interfaces` is in the web settings (`getWebSettingsWithDefaults`, default `tap, vmnet, vnic,
+  virtualbox`) and in `NEED_MEDIA_SERVER_RELOAD_FLAGS`: saving it lights the standard restart button.
+- `NetworkConfiguration.reloadSkipNetworkInterfaces()`, called by `PMS.resetMediaServer()` between stop and start:
+  reads the list again, forgets the known adapters that are skipped now and scans again, so the restarted server
+  picks its adapter from the new list. Before, the list was read once at program start.
+- `ServerSettings.tsx`: the skip list is replaced when the defaults and the saved values are merged (`_.merge` merged
+  arrays by position and appended defaults to a shorter list).
+
+Matching (stock rule): an entry skips an adapter whose short name (`eth2`, `net1`) or description starts with it,
+case-insensitive; e.g. `Rust Wintun` skips "Rust Wintun Tunnel Tunnel".
+
+### Settings in the UI
+
+Server Settings -> General Settings -> "Network interfaces".
+
+### Settings in conf (`UMS.conf`)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `network_interface` | empty (auto detect) | Adapter of the media server, by description. If it is missing or down at start, the media server does not start (stock behaviour) |
+| `skip_network_interfaces` | `tap,vmnet,vnic,virtualbox` | Adapters to skip: starts of the short name or of the description |
+| `hostname` | empty | Forced IP of the server |
 
 ---
 

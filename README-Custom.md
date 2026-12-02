@@ -44,6 +44,8 @@ already watched, and you manage the folders from the browser - without renaming 
 - **"Custom Settings"** tab in Server Settings: every option of the fork in one place.
 - Side menu width by dragging its edge, a red "Restart server" button in the header, the version and build time at
   the bottom, the fork's own logo, the "Custom edition" tab on the About page.
+- The network adapter of the DLNA server is set in the settings: the adapter in use is shown, VPN and virtual
+  machine adapters can be skipped (General Settings -> "Network interfaces").
 - All new texts are translated into every language of UMS.
 
 ### 7. Fixes
@@ -66,7 +68,7 @@ Branch `custom` = upstream `main` + patches; every change in the code is marked 
 | 3. Folder management | `folders-root` |
 | 4. Server control | `reload-media` |
 | 5. Devices | `common` |
-| 6. Interface and settings | `custom-settings`, `common`, `server-uuid`, `logo`, `readme-custom` |
+| 6. Interface and settings | `custom-settings`, `common`, `server-uuid`, `logo`, `network-interfaces`, `readme-custom` |
 | 7. Fixes | `settings-reload`, `deep-browse`, `incomplete-files` |
 | Build and releases | `build-scripts` (`build/build.bat`, Windows x64 only), `release` (`build/release.ps1`: GitHub release `<upstream version>-custom.<N>`, installer + portable zip) |
 
@@ -118,6 +120,8 @@ Tests: JUnit 5 in `src/test/java` (`mvn test -P testing-windows`) - `FullyPlayed
 - Вкладка **"Свои настройки"** в настройках сервера: все параметры форка в одном месте.
 - Ширина бокового меню - перетаскиванием края, красная кнопка "Перезапустить сервер" в заголовке, версия и время
   сборки внизу, собственный логотип форка, вкладка "Custom edition" на странице "О программе".
+- Сетевой адаптер DLNA-сервера задается в настройках: видно, какой адаптер используется, адаптеры VPN и виртуальных
+  машин можно пропустить (General Settings -> "Network interfaces").
 - Все новые тексты переведены на все языки UMS.
 
 ### 7. Исправления
@@ -140,7 +144,7 @@ Tests: JUnit 5 in `src/test/java` (`mvn test -P testing-windows`) - `FullyPlayed
 | 3. Управление папками | `folders-root` |
 | 4. Управление сервером | `reload-media` |
 | 5. Устройства | `common` |
-| 6. Интерфейс и настройки | `custom-settings`, `common`, `server-uuid`, `logo`, `readme-custom` |
+| 6. Интерфейс и настройки | `custom-settings`, `common`, `server-uuid`, `logo`, `network-interfaces`, `readme-custom` |
 | 7. Исправления | `settings-reload`, `deep-browse`, `incomplete-files` |
 | Сборка и релизы | `build-scripts` (`build/build.bat`, только Windows x64), `release` (`build/release.ps1`: релиз на GitHub `<версия upstream>-custom.<N>`, установщик + portable zip) |
 
